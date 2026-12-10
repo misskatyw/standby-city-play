@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>望遠鏡 E｜IGC 深夜收音機</title>
+  <style>
+    @font-face { font-family: 'NotoHK'; src: url('./assets/NotoHK-Medium.woff2') format('woff2'); font-weight: 500; font-display: swap; }
+    @font-face { font-family: 'NotoHK'; src: url('./assets/NotoHK-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; width: 100%; height: 100dvh; overflow: hidden; background: #04070E; color: #F8FAFC; font-family: 'NotoHK', 'PingFang HK', sans-serif; touch-action: none; }
+    #stage { position: relative; width: 100%; max-width: 480px; height: 100dvh; margin: 0 auto; overflow: hidden; background: #04070E; box-shadow: 0 0 60px rgba(0,0,0,0.9); }
+    #viewCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    .topbar {
+      position: absolute; top: max(12px, env(safe-area-inset-top)); left: 12px; right: 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; z-index: 20;
+    }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px;
+      background: rgba(7, 11, 20, 0.8); border: 1px solid rgba(245, 166, 35, 0.36);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      font-size: 13px; font-weight: 700; color: #F8FAFC; text-decoration: none; cursor: pointer;
+    }
+    .pill.btn { border-color: rgba(255,255,255,0.22); }
+    .pill.gold { color: #FBBF24; }
+    .guide-chip {
+      position: absolute; top: 58px; left: 50%; transform: translateX(-50%);
+      padding: 6px 14px; border-radius: 999px; background: rgba(8, 13, 24, 0.86);
+      border: 1px solid rgba(245, 166, 35, 0.45); color: #FDE68A;
+      font-size: 12.5px; font-weight: 700; white-space: nowrap; z-index: 20;
+    }
+
+    .tuner-panel {
+      position: absolute; left: 14px; right: 14px; bottom: max(16px, env(safe-area-inset-bottom));
+      padding: 14px 16px 15px; border-radius: 20px;
+      background: linear-gradient(180deg, rgba(14, 21, 36, 0.92), rgba(7, 11, 21, 0.96));
+      border: 1px solid rgba(245, 166, 35, 0.42); backdrop-filter: blur(12px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65); z-index: 25;
+    }
+    .freq-header {
+      display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px;
+    }
+    .freq-readout { font-size: 26px; font-weight: 700; color: #FDE68A; letter-spacing: 0.04em; }
+    .freq-readout small { font-size: 12px; color: #94A3B8; margin-left: 3px; }
+    .station-name { font-size: 13px; font-weight: 700; color: #CBD5E1; text-align: right; }
+    .station-name.locked { color: #34D399; }
+
+    .dial-wrap {
+      position: relative; padding: 10px 0 6px;
+    }
+    .dial-ticks {
+      display: flex; justify-content: space-between; font-size: 10.5px; color: #64748B; margin-bottom: 6px; padding: 0 2px;
+    }
+    input[type="range"].radio-slider {
+      -webkit-appearance: none; appearance: none; width: 100%; height: 34px; background: transparent; margin: 0; cursor: pointer;
+    }
+    input[type="range"].radio-slider::-webkit-slider-runnable-track {
+      height: 10px; border-radius: 999px;
+      background: linear-gradient(90deg, #0F172A, #1E293B, #0F172A);
+      border: 1px solid rgba(245, 166, 35, 0.35);
+    }
+    input[type="range"].radio-slider::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none; width: 26px; height: 26px; margin-top: -9px;
+      border-radius: 50%; background: radial-gradient(circle at 35% 35%, #FEF3C7, #D97706);
+      border: 2px solid #FFFFFF; box-shadow: 0 0 14px rgba(251, 191, 36, 0.85);
+    }
+
+    .lock-bar-bg { height: 5px; border-radius: 999px; background: rgba(255,255,255,0.1); overflow: hidden; margin: 6px 0 10px; }
+    .lock-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #FBBF24, #34D399); transition: width 0.08s linear; }
+
+    .chips-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .ch-chip {
+      padding: 6px 4px; border-radius: 10px; text-align: center; font-size: 11px; font-weight: 700;
+      background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); color: #94A3B8;
+    }
+    .ch-chip.done { background: rgba(52, 211, 153, 0.14); border-color: rgba(52, 211, 153, 0.55); color: #6EE7B7; }
+
+    .overlay {
+      position: absolute; inset: 0; background: rgba(4, 7, 14, 0.72); backdrop-filter: blur(8px);
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+      opacity: 0; pointer-events: none; transition: opacity 0.35s ease; z-index: 40;
+    }
+    .overlay.show { opacity: 1; pointer-events: auto; }
+    .modal {
+      width: 100%; max-width: 340px; padding: 24px 20px; border-radius: 22px;
+      background: rgba(12, 19, 34, 0.96); border: 1.5px solid rgba(245, 166, 35, 0.55); text-align: center;
+    }
+    .modal-tag { display: inline-block; padding: 4px 12px; border-radius: 999px; background: rgba(245,166,35,0.16); color: #F5A623; font-size: 12px; font-weight: 700; margin-bottom: 10px; }
+    .modal h2 { margin: 0 0 8px; font-size: 22px; }
+    .modal p { margin: 0 0 18px; font-size: 13.5px; color: #A9B8CF; line-height: 1.6; }
+    .modal-btns { display: flex; flex-direction: column; gap: 10px; }
+    .m-btn { display: block; width: 100%; padding: 12px; border-radius: 14px; font-family: inherit; font-size: 14.5px; font-weight: 700; text-decoration: none; border: none; cursor: pointer; }
+    .m-btn.primary { background: linear-gradient(135deg, #FBBF24, #D97706); color: #090D16; }
+    .m-btn.ghost { background: rgba(255,255,255,0.08); color: #E2E8F0; border: 1px solid rgba(255,255,255,0.14); }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="viewCanvas"></canvas>
+
+    <div class="topbar">
+      <a class="pill btn" href="./e1.html">← 望遠鏡</a>
+      <div class="pill gold">深夜電台・<span id="foundCount">0 / 3</span></div>
+      <button class="pill btn" id="muteBtn" type="button">音效：開</button>
+    </div>
+
+    <div class="guide-chip" id="guideChip">滑動下方調頻旋鈕，睇住塔頂金色聲波環收緊！</div>
+
+    <div class="tuner-panel">
+      <div class="freq-header">
+        <div class="freq-readout"><span id="freqVal">94.5</span><small>FM</small></div>
+        <div class="station-name" id="stationName">沙沙聲・搜尋香港深夜頻率</div>
+      </div>
+
+      <div class="dial-wrap">
+        <div class="dial-ticks">
+          <span>87.0</span><span>90.0</span><span>93.0</span><span>96.0</span><span>99.0</span><span>102.0</span>
+        </div>
+        <input type="range" class="radio-slider" id="freqSlider" min="87.0" max="102.0" step="0.1" value="94.5" />
+      </div>
+
+      <div class="lock-bar-bg"><div class="lock-bar-fill" id="lockFill"></div></div>
+
+      <div class="chips-row">
+        <div class="ch-chip" id="ch0">88.1・維港夜風</div>
+        <div class="ch-chip" id="ch1">90.3・深夜爵士</div>
+        <div class="ch-chip" id="ch2">99.7・雨夜叮叮</div>
+      </div>
+    </div>
+
+    <div class="overlay" id="winOverlay">
+      <div class="modal">
+        <div class="modal-tag">望遠鏡 E・全頻收錄</div>
+        <h2>三條深夜香港聲景已收錄！</h2>
+        <p>由維港夜風、中環深夜爵士到雨夜叮叮聲，呢座待機城嘅夜晚已經全部接通。</p>
+        <div class="modal-btns">
+          <a class="m-btn primary" href="./index.html">返回主選單睇 8 關進度 →</a>
+          <button class="m-btn ghost" id="replayBtn" type="button">繼續自由調頻收聽</button>
+          <a class="m-btn ghost" href="./e1.html">返回望遠鏡</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { SoundEngine } from './sfx.js';
+    const sfx = new SoundEngine();
+
+    const stage = document.getElementById('stage');
+    const canvas = document.getElementById('viewCanvas');
+    const ctx = canvas.getContext('2d');
+    const freqSlider = document.getElementById('freqSlider');
+    const freqValEl = document.getElementById('freqVal');
+    const stationNameEl = document.getElementById('stationName');
+    const foundCountEl = document.getElementById('foundCount');
+    const guideChip = document.getElementById('guideChip');
+    const lockFill = document.getElementById('lockFill');
+    const winOverlay = document.getElementById('winOverlay');
+    const muteBtn = document.getElementById('muteBtn');
+
+    const bgImg = new Image();
+    bgImg.src = './assets/bg_tel_e_radio.webp';
+
+    const CHANNELS = [
+      { id: 0, freq: 88.1, title: '88.1｜維港夜風與船笛', locked: false, chip: document.getElementById('ch0') },
+      { id: 1, freq: 90.3, title: '90.3｜中環深夜爵士台', locked: false, chip: document.getElementById('ch1') },
+      { id: 2, freq: 99.7, title: '99.7｜雨夜港島叮叮聲', locked: false, chip: document.getElementById('ch2') },
+    ];
+
+    let curFreq = 94.5;
+    let radioStarted = false;
+    let holdTimer = 0;
+    let activeChannel = null;
+    let won = false;
+    let freeListen = false;
+
+    function ensureRadio() {
+      if (!radioStarted) {
+        radioStarted = true;
+        sfx.startRadio();
+      } else {
+        sfx.unlock();
+      }
+    }
+
+    freqSlider.addEventListener('pointerdown', ensureRadio);
+    freqSlider.addEventListener('input', () => {
+      ensureRadio();
+      curFreq = parseFloat(freqSlider.value);
+      freqValEl.textContent = curFreq.toFixed(1);
+    });
+
+    muteBtn.addEventListener('click', () => {
+      ensureRadio();
+      const m = sfx.toggleMute();
+      muteBtn.textContent = m ? '音效：關' : '音效：開';
+    });
+
+    document.getElementById('replayBtn').addEventListener('click', () => {
+      freeListen = true;
+      winOverlay.classList.remove('show');
+      guideChip.textContent = '自由調頻模式：隨意扭去 88.1 / 90.3 / 99.7 聽聲景';
+    });
+
+    window.addEventListener('beforeunload', () => sfx.stopRadio());
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(stage.clientWidth * dpr);
+      canvas.height = Math.floor(stage.clientHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    let lastT = performance.now();
+    function loop(now) {
+      requestAnimationFrame(loop);
+      const dt = Math.min(0.05, (now - lastT) / 1000);
+      lastT = now;
+      const t = now * 0.001;
+      const w = stage.clientWidth;
+      const h = stage.clientHeight;
+
+      // Compute proximity weights for all 3 channels
+      const weights = CHANNELS.map((ch) => {
+        const diff = Math.abs(curFreq - ch.freq);
+        return Math.max(0, 1 - diff / 1.15);
+      });
+      const maxW = Math.max(...weights);
+      const bestIdx = weights.indexOf(maxW);
+      const staticAmt = Math.max(0.04, 1 - maxW * 0.96);
+
+      if (radioStarted) {
+        sfx.updateRadioMix(staticAmt, weights[0], weights[1], weights[2]);
+      }
+
+      if (maxW > 0.72) {
+        const ch = CHANNELS[bestIdx];
+        activeChannel = ch;
+        stationNameEl.textContent = ch.title;
+        if (ch.locked) {
+          stationNameEl.classList.add('locked');
+          lockFill.style.width = '100%';
+        } else {
+          stationNameEl.classList.remove('locked');
+          holdTimer = Math.min(1.4, holdTimer + dt);
+          lockFill.style.width = `${Math.round((holdTimer / 1.4) * 100)}%`;
+          guideChip.textContent = `訊號清晰！穩住 ${ch.freq.toFixed(1)} 兩秒收錄聲景…`;
+          if (holdTimer >= 1.4) {
+            ch.locked = true;
+            ch.chip.classList.add('done');
+            ch.chip.textContent = `${ch.freq.toFixed(1)} ✓`;
+            sfx.playLanternChime(CHANNELS.filter((c) => c.locked).length + 2);
+            const doneCnt = CHANNELS.filter((c) => c.locked).length;
+            foundCountEl.textContent = `${doneCnt} / 3`;
+            holdTimer = 0;
+            if (doneCnt >= CHANNELS.length && !won) {
+              won = true;
+              try { localStorage.setItem('standby_done_tel_e', '1'); } catch (_) {}
+              guideChip.textContent = '三條深夜頻道全數收錄！';
+              if (!freeListen) {
+                setTimeout(() => {
+                  sfx.playVictoryChord();
+                  winOverlay.classList.add('show');
+                }, 900);
+              }
+            } else {
+              guideChip.textContent = `已收錄 ${ch.title}！繼續扭搵下一條頻道`;
+            }
+          }
+        }
+      } else {
+        activeChannel = null;
+        holdTimer = Math.max(0, holdTimer - dt * 1.5);
+        lockFill.style.width = `${Math.round((holdTimer / 1.4) * 100)}%`;
+        stationNameEl.classList.remove('locked');
+        stationNameEl.textContent = maxW > 0.25 ? '快到頻道！再微調少少…' : '沙沙聲・搜尋香港深夜頻率';
+      }
+
+      // Render bg_tel_e_radio.webp cleanly shifted slightly upward so the bottom tuner sits neatly under the lens
+      ctx.clearRect(0, 0, w, h);
+      if (bgImg.complete && bgImg.naturalWidth) {
+        const imgAspect = 900 / 1600;
+        const viewAspect = w / h;
+        let dw = w, dh = h, ox = 0, oy = 0;
+        if (viewAspect > imgAspect) { dw = w; dh = w / imgAspect; oy = (h - dh) * 0.5; }
+        else { dh = h; dw = h * imgAspect; ox = (w - dw) * 0.5; }
+        ctx.drawImage(bgImg, ox, oy - h * 0.055, dw, dh);
+      }
+
+      // Live acoustic halo rings centered right on IGC summit (0.485, 0.325 after upward offset)
+      const sx = w * 0.485;
+      const sy = h * 0.325;
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      const ringColor = maxW > 0.72 ? [251, 191, 36] : [148, 163, 184];
+      for (let i = 0; i < 4; i++) {
+        const phase = (t * (0.55 + maxW * 0.45) + i * 0.25) % 1;
+        // Tighter, golden, steady rings as signal locks; wider jittery rings on static
+        const spread = 128 - maxW * 52;
+        const radius = 24 + phase * spread;
+        const jitter = (1 - maxW) * Math.sin(t * 28 + i * 5) * 4;
+        ctx.strokeStyle = `rgba(${ringColor[0]}, ${ringColor[1]}, ${ringColor[2]}, ${(1 - phase) * (0.28 + maxW * 0.58)})`;
+        ctx.lineWidth = 1.4 + maxW * 1.8;
+        ctx.beginPath();
+        ctx.arc(sx + jitter, sy, radius, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Warm summit beacon glow when tuned clearly
+      if (maxW > 0.35) {
+        const halo = ctx.createRadialGradient(sx, sy, 4, sx, sy, 70);
+        halo.addColorStop(0, `rgba(255, 248, 214, ${0.55 * maxW})`);
+        halo.addColorStop(1, 'rgba(245, 166, 35, 0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 70, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

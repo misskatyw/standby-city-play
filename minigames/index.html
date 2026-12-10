@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>《待機城》實景互動試玩版 v2｜8 個夜城關卡</title>
+  <style>
+    @font-face {
+      font-family: 'NotoHK';
+      src: url('./assets/NotoHK-Medium.woff2') format('woff2');
+      font-weight: 500;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'NotoHK';
+      src: url('./assets/NotoHK-Bold.woff2') format('woff2');
+      font-weight: 700;
+      font-display: swap;
+    }
+    :root {
+      --bg: #070B14;
+      --card: rgba(15, 23, 40, 0.88);
+      --gold: #F5A623;
+      --gold-soft: rgba(245, 166, 35, 0.18);
+      --line: rgba(245, 166, 35, 0.30);
+      --text: #F8FAFC;
+      --muted: #A9B8CF;
+      --mint: #34D399;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      min-height: 100dvh;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(245, 166, 35, 0.15), transparent 50%),
+        linear-gradient(180deg, #0A1122 0%, #060912 100%);
+      color: var(--text);
+      font-family: 'NotoHK', 'PingFang HK', 'Hiragino Sans', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    main {
+      max-width: 460px;
+      margin: 0 auto;
+      padding: max(18px, env(safe-area-inset-top)) 15px max(28px, env(safe-area-inset-bottom));
+    }
+    .hero {
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .eyebrow {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(245, 166, 35, 0.1);
+      color: var(--gold);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      margin-bottom: 8px;
+    }
+    h1 {
+      margin: 0 0 5px;
+      font-size: 24px;
+      line-height: 1.25;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .sub {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .progress-bar {
+      margin-top: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 13px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 12px;
+      font-weight: 700;
+      color: #FDE68A;
+    }
+    .section-label {
+      margin: 16px 0 9px 2px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #94A3B8;
+    }
+    .grid {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card {
+      position: relative;
+      display: flex;
+      gap: 13px;
+      align-items: center;
+      padding: 12px;
+      border-radius: 18px;
+      background: var(--card);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      text-decoration: none;
+      color: inherit;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.44);
+      transition: transform 0.15s ease, border-color 0.2s ease;
+    }
+    .card:active { transform: scale(0.985); border-color: var(--gold); }
+    .card.done { border-color: rgba(52, 211, 153, 0.52); }
+    .thumb {
+      width: 74px;
+      height: 100px;
+      border-radius: 12px;
+      object-fit: cover;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #0B1222;
+    }
+    .meta { flex: 1; min-width: 0; }
+    .tag-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      background: var(--gold-soft);
+      color: var(--gold);
+      border: 1px solid var(--line);
+    }
+    .badge.calm {
+      background: rgba(248, 250, 252, 0.12);
+      color: #E2E8F0;
+      border-color: rgba(248, 250, 252, 0.28);
+    }
+    .status {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--mint);
+      display: none;
+    }
+    .card.done .status, .mini-card.done .mini-done { display: inline; }
+    .title {
+      margin: 0 0 4px;
+      font-size: 16px;
+      font-weight: 700;
+      color: #FFFFFF;
+    }
+    .desc {
+      margin: 0 0 9px;
+      font-size: 12px;
+      line-height: 1.48;
+      color: var(--muted);
+    }
+    .cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #FBBF24 0%, #D97706 100%);
+      color: #090D16;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .card.calm-card .cta {
+      background: linear-gradient(135deg, #F1F5F9 0%, #CBD5E1 100%);
+    }
+
+    /* 2-column grid for the 6 telescope zoom-in experiences */
+    .mini-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .mini-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      border-radius: 16px;
+      overflow: hidden;
+      background: var(--card);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      text-decoration: none;
+      color: inherit;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.42);
+      transition: transform 0.15s ease, border-color 0.2s ease;
+    }
+    .mini-card:active { transform: scale(0.97); border-color: var(--gold); }
+    .mini-card.done { border-color: rgba(52, 211, 153, 0.56); }
+    .mini-thumb {
+      width: 100%;
+      height: 112px;
+      object-fit: cover;
+      display: block;
+      background: #080E1A;
+    }
+    .mini-body {
+      padding: 9px 10px 10px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .mini-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .mini-tag {
+      font-size: 10px;
+      font-weight: 700;
+      color: #F5A623;
+    }
+    .mini-tag.pearl { color: #E2E8F0; }
+    .mini-done {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--mint);
+      display: none;
+    }
+    .mini-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #FFFFFF;
+      line-height: 1.3;
+    }
+    .mini-sub {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.38;
+    }
+    .foot {
+      margin-top: 18px;
+      text-align: center;
+      font-size: 11.5px;
+      color: #7D8FA9;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="hero">
+      <div class="eyebrow">《待機城》實景互動試玩版 v2</div>
+      <h1>維港夜城・八關實機試玩</h1>
+      <p class="sub">全實景攝影夜色・零方塊 3D・正體香港字・免 API 本地音效</p>
+      <div class="progress-bar">已點亮進度：<span id="doneCount">0 / 8</span></div>
+    </div>
+
+    <div class="section-label">主線雙核心（全維港開燈＋實況治癒過海）</div>
+    <div class="grid">
+      <a class="card" id="card-g1a" href="./g1a.html">
+        <img class="thumb" src="./assets/bg_g1a_harbour_v2.webp" alt="G1-A 點亮全維港" />
+        <div class="meta">
+          <div class="tag-row">
+            <span class="badge">G1-A・第 1 區改版</span>
+            <span class="status">已完成</span>
+          </div>
+          <h2 class="title">點亮全維港：推三支總掣</h2>
+          <p class="desc">睇準金區向上推掣，由中環碼頭摩天輪一路點亮港島同對岸成個維港。</p>
+          <span class="cta">開始開燈 →</span>
+        </div>
+      </a>
+
+      <a class="card" id="card-g2a" href="./g2a.html">
+        <img class="thumb" src="./assets/bg_g2a_ferry_pov.webp" alt="G2-A 實況治癒坐天晴小輪" />
+        <div class="meta">
+          <div class="tag-row">
+            <span class="badge">G2-A・實況治癒視角</span>
+            <span class="status">已完成</span>
+          </div>
+          <h2 class="title">坐天晴小輪：靠窗捉燈鳴笛</h2>
+          <p class="desc">第一身坐木長櫈隨波輕搖，左右掃窗收集 8 盞水燈，起霧時拉銅繩鳴笛散霧。</p>
+          <span class="cta">登船過海 →</span>
+        </div>
+      </a>
+
+      <a class="card calm-card" id="card-e1-hub" href="./e1.html">
+        <img class="thumb" src="./assets/bg_e1_harbour_pano.webp" alt="E1 高層天橋望遠鏡" />
+        <div class="meta">
+          <div class="tag-row">
+            <span class="badge calm">E1・高層天橋望遠鏡總入口</span>
+            <span class="status">已探索</span>
+          </div>
+          <h2 class="title">打開望遠鏡：全景掃描 6 大景點</h2>
+          <p class="desc">單指拖動鏡頭掃描維港兩岸同北方夜空，鎖定任何景點拉近即入關卡。</p>
+          <span class="cta">打開望遠鏡 →</span>
+        </div>
+      </a>
+    </div>
+
+    <div class="section-label">望遠鏡 6 大拉近關卡（可由望遠鏡入，亦可直接點玩）</div>
+    <div class="mini-grid">
+      <a class="mini-card" id="card-e1" href="./e1.html?spot=north">
+        <img class="mini-thumb" src="./assets/bg_e1_memorial_pavilion.webp" alt="北望 11·26 白花海" />
+        <div class="mini-body">
+          <div class="mini-top"><span class="mini-tag pearl">北望・11·26</span><span class="mini-done">已悼念</span></div>
+          <div class="mini-title">木亭白花海悼念</div>
+          <div class="mini-sub">向北拉近焦距，喺白菊花海靜靜獻上一朵白花。</div>
+        </div>
+      </a>
+
+      <a class="mini-card" id="card-tel-a" href="./tel_a.html">
+        <img class="mini-thumb" src="./assets/bg_tel_a_wplus.webp" alt="望遠鏡 A W+ 幕牆連點" />
+        <div class="mini-body">
+          <div class="mini-top"><span class="mini-tag">望遠鏡 A</span><span class="mini-done">已完成</span></div>
+          <div class="mini-title">W+ 幕牆光影連點</div>
+          <div class="mini-sub">一筆順序連起 3 組暗號光點，點亮巨型海濱幕牆。</div>
+        </div>
+      </a>
+
+      <a class="mini-card" id="card-tel-b" href="./tel_b.html">
+        <img class="mini-thumb" src="./assets/bg_tel_b_ferris.webp" alt="望遠鏡 B 摩天輪調速音樂盒" />
+        <div class="mini-body">
+          <div class="mini-top"><span class="mini-tag">望遠鏡 B</span><span class="mini-done">已完成</span></div>
+          <div class="mini-title">摩天輪調速音樂盒</div>
+          <div class="mini-sub">穩住手速順時針畫圈轉 3 圈，逐格點亮 42 個車廂。</div>
+        </div>
+      </a>
+
+      <a class="mini-card" id="card-tel-c" href="./tel_c.html">
+        <img class="mini-thumb" src="./assets/bg_tel_c_cat.webp" alt="望遠鏡 C 天台夜貓追電筒" />
+        <div class="mini-body">
+          <div class="mini-top"><span class="mini-tag">望遠鏡 C</span><span class="mini-done">已完成</span></div>
+          <div class="mini-title">天台夜貓追電筒</div>
+          <div class="mini-sub">拖動電筒光點引港貓避水氹跳過去，一掌拍著天台燈。</div>
+        </div>
+      </a>
+
+      <a class="mini-card" id="card-tel-d" href="./tel_d.html">
+        <img class="mini-thumb" src="./assets/bg_tel_d_fireworks.webp" alt="望遠鏡 D 維港節奏煙花" />
+        <div class="mini-body">
+          <div class="mini-top"><span class="mini-tag">望遠鏡 D</span><span class="mini-done">已完成</span></div>
+          <div class="mini-title">維港夜空節奏煙花</div>
+          <div class="mini-sub">等尾焰升入圓環準時點爆，連中 5 朵觸發壓軸煙花。</div>
+        </div>
+      </a>
+
+      <a class="mini-card" id="card-tel-e" href="./tel_e.html">
+        <img class="mini-thumb" src="./assets/bg_tel_e_radio.webp" alt="望遠鏡 E IGC 深夜收音機" />
+        <div class="mini-body">
+          <div class="mini-top"><span class="mini-tag">望遠鏡 E</span><span class="mini-done">已完成</span></div>
+          <div class="mini-title">IGC 盲扭深夜收音機</div>
+          <div class="mini-sub">聽沙沙聲變清停 1.5 秒，鎖定船笛、爵士同雨中叮叮。</div>
+        </div>
+      </a>
+    </div>
+
+    <div class="foot">
+      建議開啟手機聲效體驗開掣啪聲、小輪霧笛、音樂盒、貓叫與深夜電台。
+    </div>
+  </main>
+
+  <script>
+    const KEYS = [
+      ['standby_done_g1a', 'card-g1a'],
+      ['standby_done_g2a', 'card-g2a'],
+      ['standby_done_e1', 'card-e1'],
+      ['standby_done_tel_a', 'card-tel-a'],
+      ['standby_done_tel_b', 'card-tel-b'],
+      ['standby_done_tel_c', 'card-tel-c'],
+      ['standby_done_tel_d', 'card-tel-d'],
+      ['standby_done_tel_e', 'card-tel-e'],
+    ];
+    function syncHubProgress() {
+      try {
+        let done = 0;
+        KEYS.forEach(([k, id]) => {
+          const el = document.getElementById(id);
+          const isDone = Boolean(localStorage.getItem(k));
+          if (el) el.classList.toggle('done', isDone);
+          if (isDone) done++;
+        });
+        const hubEl = document.getElementById('card-e1-hub');
+        if (hubEl) hubEl.classList.toggle('done', done >= 3);
+        document.getElementById('doneCount').textContent = `${done} / 8`;
+      } catch (_) {}
+    }
+    syncHubProgress();
+    window.addEventListener('pageshow', syncHubProgress);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) syncHubProgress();
+    });
+  </script>
+</body>
+</html>
