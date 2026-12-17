@@ -1,4 +1,4 @@
-import{n as e}from"./three.module-D-Hg8rQH.js";import{At as t,Cr as n,F as r,In as i,P as a,Xn as o,ar as s,br as c,qn as l,st as u,ur as d,yr as f}from"./harbour-CRWOOCei.js";import{n as p,t as m}from"./Pass-B0KwW2fx.js";var h=Object.defineProperty,g=(e,t)=>{let n=Object.setPrototypeOf({},null);for(var r in e)h(n,r,{get:e[r],enumerable:!0});return t&1||h(n,Symbol.toStringTag,{value:`Module`}),t&2?n:Object.preventExtensions(n)},_={name:`CopyShader`,uniforms:{tDiffuse:{value:null},opacity:{value:1}},vertexShader:`
+import{n as e}from"./three.module-CzE1b3Vs.js";import{At as t,Cr as n,F as r,In as i,P as a,Xn as o,ar as s,br as c,qn as l,st as u,ur as d,yr as f}from"./harbour-BsUNz736.js";import{n as p,t as m}from"./Pass-BqPumhpH.js";var h=Object.defineProperty,g=(e,t)=>{let n=Object.setPrototypeOf({},null);for(var r in e)h(n,r,{get:e[r],enumerable:!0});return t&1||h(n,Symbol.toStringTag,{value:`Module`}),t&2?n:Object.preventExtensions(n)},_={name:`CopyShader`,uniforms:{tDiffuse:{value:null},opacity:{value:1}},vertexShader:`
 
 		varying vec2 vUv;
 
