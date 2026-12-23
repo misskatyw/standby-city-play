@@ -1,4 +1,4 @@
-import{Bn as e,Tt as t,U as n}from"./harbour-Dn8guTsl.js";var r=t.prototype.onBeforeCompile,i=`
+import{At as e,Gn as t,J as n}from"./harbour-BkSvbAQO.js";var r=e.prototype.onBeforeCompile,i=`
 varying vec3 vWPos;
 varying vec3 vWNrm;
 `,a=`
@@ -93,4 +93,17 @@ roughnessFactor = mix(mix(roughnessFactor, 0.42, wDamp * 0.8), 0.1, wPud);
 #ifdef WEATHER_WET
 normal = normalize(mix(normal, nonPerturbedNormal, wPud));
 #endif
-`;function u(){let e=new n(new Uint8Array([128,110,128,255]),1,1);return e.needsUpdate=!0,e}function d(e,t){if(!t.isMeshStandardMaterial)return!1;let n=t;return!(n.transparent||n.opacity<1||(n.transmission??0)>0||n.userData.noWeather||e.userData.noWeather||n.onBeforeCompile!==r||n.emissiveMap||n.alphaMap)}function f(t,n={}){let r={uWDetail:{value:u()},uWScale:{value:1/(n.tileMetres??2.4)},uWStrength:{value:n.strength??1},uWGround:{value:n.groundY??0},uWWet:{value:n.wet??1}},f=new WeakSet,p=0;return t.traverse(e=>{let t=e;if(!t.isMesh||t.isSkinnedMesh)return;let u=Array.isArray(t.material)?t.material:[t.material];for(let e of u){if(!e||f.has(e)||(f.add(e),!d(t,e)))continue;let u=!e.map,m=u&&!e.normalMap&&!e.bumpMap&&(n.bump??!0);e.defines={...e.defines??{}},u&&(e.defines.WEATHER_DETAIL=``),m&&(e.defines.WEATHER_BUMP=``),e.userData.wet&&(e.defines.WEATHER_WET=``),e.userData.wet===`road`&&(e.defines.WEATHER_ROAD=``),e.onBeforeCompile=e=>{Object.assign(e.uniforms,r),e.vertexShader=e.vertexShader.replace(`#include <common>`,`#include <common>\n${i}`).replace(`#include <project_vertex>`,`#include <project_vertex>\n${a}`),e.fragmentShader=e.fragmentShader.replace(`#include <common>`,`#include <common>\n${o}`).replace(`#include <map_fragment>`,`#include <map_fragment>\n${s}`).replace(`#include <roughnessmap_fragment>`,`#include <roughnessmap_fragment>\n${c}`).replace(`#include <normal_fragment_maps>`,`#include <normal_fragment_maps>\n${l}`)},e.customProgramCacheKey=()=>`weather2`,e.needsUpdate=!0,p++}}),{patched:p,setDetailTexture(t){t.wrapS=t.wrapT=e,t.colorSpace=``,t.needsUpdate=!0,r.uWDetail.value=t},setStrength(e){r.uWStrength.value=e}}}export{f as applyWeathering};
+`,u=`
+#include <lights_fragment_end>
+#ifdef WEATHER_WET
+{
+  vec3 gl = reflectedLight.directSpecular;
+  float gp = max(gl.r, max(gl.g, gl.b));
+  float wet = max(wPud, wDamp);
+  reflectedLight.directSpecular = mix(gl, gl / (1.0 + gp * 1.6), wet);
+  vec3 ge = reflectedLight.indirectSpecular;
+  float gq = max(ge.r, max(ge.g, ge.b));
+  reflectedLight.indirectSpecular = mix(ge, ge / (1.0 + gq * 2.4), wet);
+}
+#endif
+`;function d(){let e=new n(new Uint8Array([128,110,128,255]),1,1);return e.needsUpdate=!0,e}function f(e,t){if(!t.isMeshStandardMaterial)return!1;let n=t;return!(n.transparent||n.opacity<1||(n.transmission??0)>0||n.userData.noWeather||e.userData.noWeather||n.onBeforeCompile!==r||n.emissiveMap||n.alphaMap)}function p(e,n={}){let r={uWDetail:{value:d()},uWScale:{value:1/(n.tileMetres??2.4)},uWStrength:{value:n.strength??1},uWGround:{value:n.groundY??0},uWWet:{value:n.wet??1}},p=new WeakSet,m=0;return e.traverse(e=>{let t=e;if(!t.isMesh||t.isSkinnedMesh)return;let d=Array.isArray(t.material)?t.material:[t.material];for(let e of d){if(!e||p.has(e)||(p.add(e),!f(t,e)))continue;let d=!e.map,h=d&&!e.normalMap&&!e.bumpMap&&(n.bump??!0);e.defines={...e.defines??{}},d&&(e.defines.WEATHER_DETAIL=``),h&&(e.defines.WEATHER_BUMP=``),e.userData.wet&&(e.defines.WEATHER_WET=``),e.userData.wet===`road`&&(e.defines.WEATHER_ROAD=``),e.onBeforeCompile=e=>{Object.assign(e.uniforms,r),e.vertexShader=e.vertexShader.replace(`#include <common>`,`#include <common>\n${i}`).replace(`#include <project_vertex>`,`#include <project_vertex>\n${a}`),e.fragmentShader=e.fragmentShader.replace(`#include <common>`,`#include <common>\n${o}`).replace(`#include <map_fragment>`,`#include <map_fragment>\n${s}`).replace(`#include <roughnessmap_fragment>`,`#include <roughnessmap_fragment>\n${c}`).replace(`#include <normal_fragment_maps>`,`#include <normal_fragment_maps>\n${l}`).replace(`#include <lights_fragment_end>`,u)},e.customProgramCacheKey=()=>`weather3`,e.needsUpdate=!0,m++}}),{patched:m,setDetailTexture(e){e.wrapS=e.wrapT=t,e.colorSpace=``,e.needsUpdate=!0,r.uWDetail.value=e},setStrength(e){r.uWStrength.value=e}}}export{p as applyWeathering};
