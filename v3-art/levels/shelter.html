@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>防空洞唞陣角｜跟夜燈呼吸</title>
+  <script src="./v3bridge.js"></script>
+  <link rel="stylesheet" href="./street_level.css" />
+</head>
+<body>
+  <div id="stage">
+    <canvas id="view"></canvas>
+    <div class="topbar">
+      <a class="pill btn" href="./index.html">← 返街</a>
+      <div class="pill gold">防空洞唞陣角</div>
+      <button class="pill btn" id="muteBtn" type="button">音效：開</button>
+    </div>
+    <div class="guide-chip" id="guide">光變大就撳住，光變細就放手</div>
+    <div class="dots" id="dots"></div>
+    <div class="overlay" id="winOverlay">
+      <div class="modal">
+        <div class="modal-tag">防空洞唞陣角</div>
+        <h2>唞夠陣</h2>
+        <p>隧道盡頭盞夜燈，陪你坐咗一陣。</p>
+        <div class="modal-btns">
+          <a class="m-btn primary" href="./index.html">返街</a>
+          <button class="m-btn ghost" id="replayBtn" type="button">再玩一次</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script type="module">
+import { makeLevel, glow } from './street_level.js';
+// 防空洞唞陣角：隧道盡頭盞夜燈慢慢變大變細。跟住佢就得：光大撳住，光細放手。三次就夠。
+// 唔跟都照計，冇錯、冇時限。
+const LAMP = [0.5, 0.6];
+const IN = 4, OUT = 6, CYCLES = 3;
+let t0 = 0, cycles = 0, lastPhase = 'in', warmth = 0, motes = [];
+makeLevel({
+  bgOff: './assets/bg_v3_shelter_off.webp', bgOn: './assets/bg_v3_shelter_on.webp', doneKey: 'standby_done_shelter',
+  reset(S) { t0 = S.t; cycles = 0; lastPhase = 'in'; warmth = 0; S.setDots(0, CYCLES); S.setGuide('光變大就撳住，光變細就放手'); },
+  update(S, dt) {
+    if (S.done) { S.progress = 1; return; }
+    const tt = (S.t - t0) % (IN + OUT);
+    const phase = tt < IN ? 'in' : 'out';
+    if (phase !== lastPhase) {
+      if (phase === 'in') {
+        cycles++;
+        S.setDots(cycles, CYCLES);
+        S.sfx.playQuietFlowerNote(cycles);
+        if (cycles >= CYCLES) { S.setGuide('唞夠陣'); S.finish(); }
+      }
+      lastPhase = phase;
+    }
+    if (!S.done) S.setGuide(phase === 'in' ? '光變大 · 撳住' : '光變細 · 放手');
+    const sync = (phase === 'in') === !!S.pointer;
+    warmth = Math.max(0, Math.min(1, warmth + (sync ? dt * 0.25 : -dt * 0.05)));
+    S.progress = Math.min(1, (cycles + tt / (IN + OUT)) / CYCLES) * 0.85 + warmth * 0.15;
+    if (S.pointer && Math.random() < 0.5) {
+      const l = S.at(LAMP[0], LAMP[1]);
+      motes.push({ x: l.x + (Math.random() - 0.5) * 90, y: l.y + (Math.random() - 0.5) * 60, vy: -12 - Math.random() * 16, t: 0, life: 2 + Math.random() });
+    }
+    motes = motes.filter(m => (m.t += dt) < m.life);
+    for (const m of motes) m.y += m.vy * dt;
+  },
+  draw(S) {
+    const c = S.ctx;
+    const tt = (S.t - t0) % (IN + OUT);
+    const b = tt < IN ? 0.5 - 0.5 * Math.cos((tt / IN) * Math.PI) : 0.5 + 0.5 * Math.cos(((tt - IN) / OUT) * Math.PI);
+    const l = S.at(LAMP[0], LAMP[1]);
+    const r = 60 + b * 120 + warmth * 30;
+    c.globalCompositeOperation = 'lighter';
+    glow(c, l.x, l.y, r, `rgba(255,196,120,${0.22 + b * 0.38})`);
+    glow(c, l.x, l.y - 40, 14 + b * 8, 'rgba(255,240,210,0.9)');
+    for (const m of motes) glow(c, m.x, m.y, 6, `rgba(255,220,160,${0.5 * (1 - m.t / m.life)})`);
+    c.globalCompositeOperation = 'source-over';
+  },
+});
+  </script>
+</body>
+</html>

@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>望遠鏡 D｜維港節奏煙花</title>
+  <script src="./v3bridge.js"></script>
+  <style>
+    @font-face { font-family: 'NotoHK'; src: url('./assets/NotoHK-Medium.woff2') format('woff2'); font-weight: 500; font-display: swap; }
+    @font-face { font-family: 'NotoHK'; src: url('./assets/NotoHK-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; width: 100%; height: 100dvh; overflow: hidden; background: #04070E; color: #F8FAFC; font-family: 'NotoHK', 'PingFang HK', sans-serif; touch-action: none; }
+    #stage { position: relative; width: 100%; max-width: 480px; height: 100dvh; margin: 0 auto; overflow: hidden; background: #04070E; box-shadow: 0 0 60px rgba(0,0,0,0.9); }
+    #viewCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    .topbar {
+      position: absolute; top: max(12px, env(safe-area-inset-top)); left: 12px; right: 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; z-index: 20;
+    }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px;
+      background: rgba(7, 11, 20, 0.8); border: 1px solid rgba(245, 166, 35, 0.36);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      font-size: 13px; font-weight: 700; color: #F8FAFC; text-decoration: none; cursor: pointer;
+    }
+    .pill.btn { border-color: rgba(255,255,255,0.22); }
+    .pill.gold { color: #FBBF24; }
+    .guide-chip {
+      position: absolute; top: 58px; left: 50%; transform: translateX(-50%);
+      padding: 6px 14px; border-radius: 999px; background: rgba(8, 13, 24, 0.86);
+      border: 1px solid rgba(245, 166, 35, 0.45); color: #FDE68A;
+      font-size: 12.5px; font-weight: 700; white-space: nowrap; z-index: 20;
+    }
+    .bottom-dock {
+      position: absolute; left: 16px; right: 16px; bottom: max(22px, env(safe-area-inset-bottom));
+      display: flex; flex-direction: column; align-items: center; gap: 10px; z-index: 20;
+    }
+    .fire-btn {
+      width: 224px; height: 54px; border-radius: 999px; border: 2px solid #FEF3C7;
+      background: linear-gradient(135deg, #FBBF24, #D97706); color: #090D16;
+      font-family: inherit; font-size: 16px; font-weight: 700; letter-spacing: 0.08em;
+      box-shadow: 0 0 28px rgba(245, 166, 35, 0.45), 0 10px 24px rgba(0,0,0,0.6);
+      cursor: pointer; transition: transform 0.1s ease;
+    }
+    .fire-btn:active { transform: scale(0.94); }
+    .sub-hint { font-size: 11.5px; color: rgba(226, 232, 240, 0.8); text-shadow: 0 2px 8px rgba(0,0,0,0.9); text-align: center; }
+
+    .overlay {
+      position: absolute; inset: 0; background: rgba(4, 7, 14, 0.65); backdrop-filter: blur(6px);
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+      opacity: 0; pointer-events: none; transition: opacity 0.4s ease; z-index: 40;
+    }
+    .overlay.show { opacity: 1; pointer-events: auto; }
+    .modal {
+      width: 100%; max-width: 340px; padding: 24px 20px; border-radius: 22px;
+      background: rgba(12, 19, 34, 0.94); border: 1.5px solid rgba(245, 166, 35, 0.6); text-align: center;
+    }
+    .modal-tag { display: inline-block; padding: 4px 12px; border-radius: 999px; background: rgba(245,166,35,0.16); color: #F5A623; font-size: 12px; font-weight: 700; margin-bottom: 10px; }
+    .modal h2 { margin: 0 0 8px; font-size: 22px; }
+    .modal p { margin: 0 0 18px; font-size: 13.5px; color: #A9B8CF; line-height: 1.6; }
+    .modal-btns { display: flex; flex-direction: column; gap: 10px; }
+    .m-btn { display: block; width: 100%; padding: 12px; border-radius: 14px; font-family: inherit; font-size: 14.5px; font-weight: 700; text-decoration: none; border: none; cursor: pointer; }
+    .m-btn.primary { background: linear-gradient(135deg, #FBBF24, #D97706); color: #090D16; }
+    .m-btn.ghost { background: rgba(255,255,255,0.08); color: #E2E8F0; border: 1px solid rgba(255,255,255,0.14); }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="viewCanvas"></canvas>
+
+    <div class="topbar">
+      <a class="pill btn" href="./e1.html">← 望遠鏡</a>
+      <div class="pill gold">煙花匯演・<span id="hitsText">0 / 5</span></div>
+      <button class="pill btn" id="muteBtn" type="button">音效：開</button>
+    </div>
+
+    <div class="guide-chip" id="guideChip">等金色煙花彈升入空中光環，即刻撳落去引爆！</div>
+
+    <div class="bottom-dock">
+      <button class="fire-btn" id="fireBtn" type="button">引爆煙花！</button>
+      <div class="sub-hint">點畫面或下方掣都得・連中 5 發觸發全維港大匯演</div>
+    </div>
+
+    <div class="overlay" id="winOverlay">
+      <div class="modal">
+        <div class="modal-tag">望遠鏡 D・維港匯演</div>
+        <h2>維港金色煙花大匯演！</h2>
+        <p>五發節奏煙花準時綻放，全個維港夜空同海面都映滿暖金星雨。</p>
+        <div class="modal-btns">
+          <a class="m-btn primary" href="./tel_e.html">下一關：望遠鏡 E IGC 深夜收音機 →</a>
+          <button class="m-btn ghost" id="replayBtn" type="button">再放多一場</button>
+          <a class="m-btn ghost" href="./e1.html">返回望遠鏡</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { SoundEngine } from './sfx.js';
+    const sfx = new SoundEngine();
+
+    const stage = document.getElementById('stage');
+    const canvas = document.getElementById('viewCanvas');
+    const ctx = canvas.getContext('2d');
+    const hitsText = document.getElementById('hitsText');
+    const guideChip = document.getElementById('guideChip');
+    const fireBtn = document.getElementById('fireBtn');
+    const winOverlay = document.getElementById('winOverlay');
+    const muteBtn = document.getElementById('muteBtn');
+
+    // Clean harbour night sky during gameplay + photorealistic finale backdrop on grand finale!
+    const darkBg = new Image();
+    darkBg.src = './assets/bg_g2a_kowloon.webp';
+    const finaleBg = new Image();
+    finaleBg.src = './assets/bg_tel_d_fireworks.webp';
+
+    const TARGET_HITS = 5;
+    let hits = 0;
+    let finaleActive = false;
+    let finaleAlpha = 0;
+    let finaleTimer = 0;
+    let flashGlow = 0;
+
+    let rocket = null;
+    let spawnCooldown = 0.7;
+    let particles = [];
+    let feedbackText = null;
+
+    function spawnRocket() {
+      const targetX = 0.28 + Math.random() * 0.44;
+      const targetY = 0.30 + Math.random() * 0.13;
+      rocket = {
+        x: targetX + (Math.random() - 0.5) * 0.08,
+        y: 0.67,
+        targetX,
+        targetY,
+        vy: 0.27 + Math.min(0.11, hits * 0.022),
+        trail: [],
+      };
+      sfx.playFireworkLaunch();
+    }
+
+    function explodeAt(nx, ny, grand = false) {
+      const palette = grand
+        ? ['#FFFBEB', '#FDE047', '#FBBF24', '#F59E0B', '#38BDF8', '#FB7185']
+        : ['#FFFBEB', '#FEF08A', '#FBBF24', '#F59E0B'];
+      const count = grand ? 72 : 52;
+      for (let i = 0; i < count; i++) {
+        const ang = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.18;
+        const spd = (grand ? 0.11 : 0.08) + Math.random() * (grand ? 0.24 : 0.18);
+        particles.push({
+          x: nx,
+          y: ny,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd * 0.62 - 0.04,
+          color: palette[i % palette.length],
+          size: 1.8 + Math.random() * 2.4,
+          life: 1.0,
+          decay: 0.52 + Math.random() * 0.42,
+        });
+      }
+      flashGlow = grand ? 0.55 : 0.34;
+    }
+
+    let missAssist = 0;
+
+    function triggerDetonate() {
+      if (finaleActive) return;
+      sfx.unlock();
+      if (!rocket) return;
+      const dist = Math.hypot(rocket.x - rocket.targetX, rocket.y - rocket.targetY);
+      if (dist <= 0.082 + missAssist) {
+        missAssist = 0;
+        hits++;
+        hitsText.textContent = `${hits} / ${TARGET_HITS}`;
+        explodeAt(rocket.x, rocket.y, hits >= TARGET_HITS);
+        sfx.playFireworkBurst(hits >= TARGET_HITS);
+        feedbackText = { txt: dist <= 0.042 ? '完美綻放！' : '漂亮引爆！', x: rocket.x, y: rocket.y - 0.05, color: '#FEF08A', life: 1.0 };
+        rocket = null;
+        spawnCooldown = 0.95;
+
+        if (hits >= TARGET_HITS) {
+          finaleActive = true;
+          finaleTimer = 0;
+          try { localStorage.setItem('standby_done_tel_d', '1'); } catch (_) {}
+          guideChip.textContent = '連中 5 發！維港金色煙花大匯演開始！';
+          fireBtn.style.opacity = '0.3';
+          fireBtn.style.pointerEvents = 'none';
+          // Launch cascading grand finale salvos!
+          [0, 350, 750, 1200, 1700, 2250].forEach((ms, idx) => {
+            setTimeout(() => {
+              explodeAt(0.24 + (idx % 3) * 0.26 + (Math.random() - 0.5) * 0.06, 0.28 + (idx % 2) * 0.10, true);
+              sfx.playFireworkBurst(true);
+            }, ms);
+          });
+          setTimeout(() => {
+            sfx.playVictoryChord();
+            winOverlay.classList.add('show');
+          }, 3400);
+        } else {
+          guideChip.textContent = `好準！仲差 ${TARGET_HITS - hits} 發就開大匯演`;
+        }
+      } else {
+        // v3：唔準都照放一朵細煙花，唔扣分、唔出紅字；下一發個圈闊少少
+        explodeAt(rocket.x, rocket.y, false);
+        sfx.playFireworkBurst(false);
+        rocket = null;
+        spawnCooldown = 0.95;
+        missAssist = Math.min(0.09, missAssist + 0.03);
+      }
+    }
+
+    function resetGame() {
+      hits = 0;
+      finaleActive = false;
+      finaleAlpha = 0;
+      finaleTimer = 0;
+      rocket = null;
+      spawnCooldown = 0.65;
+      particles = [];
+      feedbackText = null;
+      hitsText.textContent = `0 / ${TARGET_HITS}`;
+      guideChip.textContent = '等金色煙花彈升入空中光環，即刻撳落去引爆！';
+      fireBtn.style.opacity = '1';
+      fireBtn.style.pointerEvents = 'auto';
+      winOverlay.classList.remove('show');
+    }
+
+    fireBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); triggerDetonate(); });
+    stage.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button, a')) return;
+      triggerDetonate();
+    });
+    muteBtn.addEventListener('click', () => {
+      const m = sfx.toggleMute();
+      muteBtn.textContent = m ? '音效：關' : '音效：開';
+    });
+    document.getElementById('replayBtn').addEventListener('click', resetGame);
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(stage.clientWidth * dpr);
+      canvas.height = Math.floor(stage.clientHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+    resetGame();
+
+    function drawCover(img, w, h, alpha = 1, bright = 1) {
+      if (!img.complete || !img.naturalWidth) return;
+      const imgAspect = img.naturalWidth / img.naturalHeight;
+      const viewAspect = w / h;
+      let dw = w, dh = h, ox = 0, oy = 0;
+      if (viewAspect > imgAspect) { dw = w; dh = w / imgAspect; oy = (h - dh) * 0.5; }
+      else { dh = h; dw = h * imgAspect; ox = (w - dw) * 0.5; }
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      if (bright !== 1) ctx.filter = `brightness(${bright.toFixed(2)})`;
+      ctx.drawImage(img, ox, oy, dw, dh);
+      ctx.restore();
+    }
+
+    function drawHarbourSky(img, w, h, bright = 1) {
+      // Fill upper deep starry night sky seamlessly above the wide harbour panorama
+      const sky = ctx.createLinearGradient(0, 0, 0, h * 0.56);
+      sky.addColorStop(0, '#070E1A');
+      sky.addColorStop(1, '#101C2E');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
+      if (!img.complete || !img.naturalWidth) return;
+      // Place wide Victoria Harbour skyline cleanly in the lower half of the telescope lens
+      const dh = h * 0.48;
+      const dw = dh * (img.naturalWidth / img.naturalHeight);
+      const ox = (w - dw) * 0.44;
+      const oy = h * 0.36;
+      ctx.save();
+      if (bright !== 1) ctx.filter = `brightness(${bright.toFixed(2)})`;
+      ctx.drawImage(img, ox, oy, dw, dh);
+      ctx.restore();
+      // Soft top feather so sky merges seamlessly into deep starry night
+      const feather = ctx.createLinearGradient(0, oy, 0, oy + dh * 0.24);
+      feather.addColorStop(0, '#0B1422');
+      feather.addColorStop(1, 'rgba(11, 20, 34, 0)');
+      ctx.fillStyle = feather;
+      ctx.fillRect(0, oy - 2, w, dh * 0.25);
+    }
+
+    let lastT = performance.now();
+    function loop(now) {
+      requestAnimationFrame(loop);
+      const dt = Math.min(0.05, (now - lastT) / 1000);
+      lastT = now;
+      const t = now * 0.001;
+      const w = stage.clientWidth;
+      const h = stage.clientHeight;
+
+      flashGlow = Math.max(0, flashGlow - dt * 1.4);
+
+      if (!finaleActive) {
+        if (!rocket) {
+          spawnCooldown -= dt;
+          if (spawnCooldown <= 0) spawnRocket();
+        } else {
+          rocket.y -= rocket.vy * dt;
+          rocket.x += (rocket.targetX - rocket.x) * Math.min(1, dt * 3.5);
+          rocket.trail.push({ x: rocket.x, y: rocket.y });
+          if (rocket.trail.length > 16) rocket.trail.shift();
+          if (rocket.y < 0.16) {
+            // Missed this rocket, gently spawn next
+            rocket = null;
+            spawnCooldown = 0.65;
+          }
+        }
+      } else {
+        finaleTimer += dt;
+        finaleAlpha = Math.min(1, finaleAlpha + dt * 0.85);
+      }
+
+      // Draw clean dark harbour skyline backdrop + crossfade photorealistic finale on victory
+      ctx.clearRect(0, 0, w, h);
+      drawHarbourSky(darkBg, w, h, 0.92 + flashGlow * 0.5);
+      if (finaleAlpha > 0.01) {
+        drawCover(finaleBg, w, h, finaleAlpha, 1.0);
+      }
+
+      // Telescope lens circular vignette rim
+      const cx = w * 0.5, cy = h * 0.49;
+      const lr = Math.min(w * 0.48, h * 0.34);
+      ctx.save();
+      ctx.fillStyle = 'rgba(4, 7, 14, 0.86)';
+      ctx.beginPath();
+      ctx.rect(0, 0, w, h);
+      ctx.moveTo(cx + lr, cy);
+      ctx.ellipse(cx, cy, lr, lr * 1.12, 0, 0, Math.PI * 2, true);
+      ctx.fill('evenodd');
+
+      ctx.strokeStyle = 'rgba(245, 166, 35, 0.32)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, lr, lr * 1.12, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // Target timing ring + rising rocket inside lens
+      if (rocket && !finaleActive) {
+        const tx = rocket.targetX * w, ty = rocket.targetY * h;
+        const rx = rocket.x * w, ry = rocket.y * h;
+        const dist = Math.hypot(rocket.x - rocket.targetX, rocket.y - rocket.targetY);
+        const inZone = dist <= 0.082;
+
+        ctx.save();
+        // Target ring
+        ctx.strokeStyle = inZone ? '#34D399' : 'rgba(254, 240, 138, 0.82)';
+        ctx.lineWidth = inZone ? 3.5 : 2.2;
+        ctx.beginPath();
+        ctx.arc(tx, ty, 30 + Math.sin(t * 7) * 2.5, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Inner pulse when rocket enters sweet spot
+        if (inZone) {
+          ctx.fillStyle = 'rgba(52, 211, 153, 0.22)';
+          ctx.beginPath();
+          ctx.arc(tx, ty, 30, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Rocket golden streak trail
+        for (let i = 0; i < rocket.trail.length; i++) {
+          const tp = rocket.trail[i];
+          const a = (i + 1) / rocket.trail.length;
+          ctx.fillStyle = `rgba(253, 224, 71, ${a * 0.85})`;
+          ctx.beginPath();
+          ctx.arc(tp.x * w, tp.y * h, 1.5 + a * 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Bright rocket head
+        ctx.fillStyle = '#FFFFFF';
+        ctx.shadowColor = '#FBBF24';
+        ctx.shadowBlur = 16;
+        ctx.beginPath();
+        ctx.arc(rx, ry, 5.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Live firework starburst particles + shimmering reflections on Victoria Harbour water
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy += 0.17 * dt; // gravity droop like real weeping willow fireworks
+        p.vx *= 0.985;
+        p.life -= p.decay * dt;
+        if (p.life <= 0) { particles.splice(i, 1); continue; }
+
+        const px = p.x * w, py = p.y * h;
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(px, py, p.size, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Water reflection streak below horizon (y ~ 0.68..0.82)
+        const wy = h * 0.68 + (0.68 - p.y) * h * 0.34;
+        if (wy > h * 0.68 && wy < h * 0.85) {
+          ctx.globalAlpha = p.life * 0.25;
+          ctx.fillRect(px - 4, wy, 8, 2);
+        }
+      }
+      ctx.restore();
+
+      if (feedbackText) {
+        feedbackText.life -= dt;
+        feedbackText.y -= dt * 0.035;
+        if (feedbackText.life <= 0) feedbackText = null;
+        else {
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, feedbackText.life * 1.4);
+          ctx.font = '700 16px NotoHK, PingFang HK, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = feedbackText.color;
+          ctx.shadowColor = 'rgba(0,0,0,0.9)';
+          ctx.shadowBlur = 10;
+          ctx.fillText(feedbackText.txt, feedbackText.x * w, feedbackText.y * h);
+          ctx.restore();
+        }
+      }
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
