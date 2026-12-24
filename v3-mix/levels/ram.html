@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>RAM 垃圾站｜掃紙屑</title>
+  <script src="./v3bridge.js"></script>
+  <link rel="stylesheet" href="./street_level.css" />
+</head>
+<body>
+  <div id="stage">
+    <canvas id="view"></canvas>
+    <div class="topbar">
+      <a class="pill btn" href="./index.html">← 返街</a>
+      <div class="pill gold">RAM 垃圾站</div>
+      <button class="pill btn" id="muteBtn" type="button">音效：開</button>
+    </div>
+    <div class="guide-chip" id="guide">手指掃過紙屑，掃入綠色垃圾桶</div>
+    <div class="dots" id="dots"></div>
+    <div class="overlay" id="winOverlay">
+      <div class="modal">
+        <div class="modal-tag">RAM 垃圾站</div>
+        <h2>垃圾站清爽晒</h2>
+        <p>飄嚟飄去嘅紙屑，全部入咗桶。</p>
+        <div class="modal-btns">
+          <a class="m-btn primary" href="./index.html">返街</a>
+          <button class="m-btn ghost" id="replayBtn" type="button">再玩一次</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script type="module">
+import { makeLevel, glow } from './street_level.js';
+// RAM 垃圾站：手指掃過飄浮紙屑，佢哋飛入綠色垃圾桶。撳一下都得。
+const TOTAL = 12;
+const BIN = [0.9, 0.62];
+let scraps = [], inBin = 0;
+function makeScraps(S) {
+  scraps = [];
+  for (let i = 0; i < TOTAL; i++) {
+    scraps.push({ u: 0.12 + Math.random() * 0.7, v: 0.56 + Math.random() * 0.3, ph: Math.random() * 6.28, rot: Math.random() * 6.28, s: 0.8 + Math.random() * 0.5,
+      state: 'float', x: 0, y: 0, vx: 0, vy: 0, t: 0, lines: Array.from({ length: 3 + (i % 3) }, () => 0.4 + Math.random() * 0.55) });
+  }
+}
+function flick(S, sc, dx, dy) {
+  if (sc.state !== 'float') return;
+  sc.state = 'fly'; sc.t = 0;
+  const b = S.at(BIN[0], BIN[1]);
+  sc.sx = sc.x; sc.sy = sc.y;
+  sc.cx = sc.x + dx * 3 + (b.x - sc.x) * 0.3; sc.cy = Math.min(sc.y, b.y) - 160 + dy;
+  sc.bx = b.x + (Math.random() - 0.5) * 30; sc.by = b.y;
+  S.sfx.playLanternChime(1 + (inBin % 5));
+}
+function near(px, py, ax, ay, bx, by) {
+  const vx = bx - ax, vy = by - ay; const l = vx * vx + vy * vy || 1;
+  const t = Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / l));
+  return Math.hypot(px - (ax + vx * t), py - (ay + vy * t));
+}
+makeLevel({
+  bgOff: './assets/bg_v3_ram_off.webp', bgOn: './assets/bg_v3_ram_on.webp', doneKey: 'standby_done_ram',
+  reset(S) { makeScraps(S); inBin = 0; S.setGuide('手指掃過紙屑，掃入綠色垃圾桶'); },
+  onDown(S, p) { for (const sc of scraps) if (Math.hypot(sc.x - p.x, sc.y - p.y) < 44) flick(S, sc, 0, 0); },
+  onMove(S, p, prev) { for (const sc of scraps) if (near(sc.x, sc.y, prev.x, prev.y, p.x, p.y) < 40) flick(S, sc, p.x - prev.x, p.y - prev.y); },
+  update(S, dt) {
+    for (const sc of scraps) {
+      if (sc.state === 'float') {
+        const a = S.at(sc.u, sc.v);
+        sc.x = a.x + Math.sin(S.t * 0.7 + sc.ph) * 18;
+        sc.y = a.y + Math.sin(S.t * 1.1 + sc.ph * 1.7) * 10;
+        sc.rot += dt * 0.3 * Math.sin(sc.ph);
+      } else if (sc.state === 'fly') {
+        sc.t = Math.min(1, sc.t + dt / 0.75);
+        const t = sc.t, it = 1 - t;
+        sc.x = it * it * sc.sx + 2 * it * t * sc.cx + t * t * sc.bx;
+        sc.y = it * it * sc.sy + 2 * it * t * sc.cy + t * t * sc.by;
+        sc.rot += dt * 8;
+        if (t >= 1) { sc.state = 'in'; inBin++; S.sfx.playMusicBoxNote(inBin); }
+      }
+    }
+    S.progress = inBin / TOTAL;
+    S.setDots(Math.round((inBin / TOTAL) * 4), 4);
+    if (!S.done) {
+      if (inBin >= TOTAL) { S.setGuide('紙屑全部入咗桶'); S.finish(); }
+      else if (inBin > 0) S.setGuide(`仲有 ${TOTAL - inBin} 張`);
+    }
+  },
+  draw(S) {
+    const c = S.ctx;
+    for (const sc of scraps) {
+      if (sc.state === 'in') continue;
+      c.save();
+      c.translate(sc.x, sc.y);
+      c.rotate(sc.rot);
+      const w = 34 * sc.s, h = 44 * sc.s;
+      c.shadowColor = 'rgba(0,0,0,0.5)'; c.shadowBlur = 10; c.shadowOffsetY = 6;
+      c.fillStyle = '#ebe6da';
+      c.beginPath();
+      c.moveTo(-w / 2, -h / 2); c.lineTo(w / 2 - 6, -h / 2 + 2); c.lineTo(w / 2, h / 2 - 4); c.lineTo(-w / 2 + 3, h / 2); c.closePath();
+      c.fill();
+      c.shadowColor = 'transparent';
+      c.strokeStyle = 'rgba(60,70,90,0.55)'; c.lineWidth = 1.4;
+      sc.lines.forEach((l, i) => { c.beginPath(); c.moveTo(-w / 2 + 5, -h / 2 + 9 + i * 8); c.lineTo(-w / 2 + 5 + (w - 12) * l, -h / 2 + 9 + i * 8); c.stroke(); });
+      c.restore();
+    }
+    if (S.pointer && !S.done) { c.globalCompositeOperation = 'lighter'; glow(c, S.pointer.x, S.pointer.y, 46, 'rgba(255,220,160,0.35)'); c.globalCompositeOperation = 'source-over'; }
+  },
+});
+  </script>
+</body>
+</html>

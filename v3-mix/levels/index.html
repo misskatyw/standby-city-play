@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <title>待機城</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>html,body{margin:0;background:#0B0D12;}</style>
+</head>
+<body>
+  <script>
+    // Level pages send "back to menu" here. Inside the city it closes the level; alone it goes to the city.
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: 'standby:close', page: 'index.html' }, location.origin);
+    } else {
+      location.replace('../index.html');
+    }
+  </script>
+</body>
+</html>
