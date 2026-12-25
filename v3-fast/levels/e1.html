@@ -1,0 +1,721 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>E1｜海旁長廊望遠鏡</title>
+  <script src="./v3bridge.js"></script>
+  <style>
+    @font-face {
+      font-family: 'NotoHK';
+      src: url('./assets/NotoHK-Medium.woff2') format('woff2');
+      font-weight: 500;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'NotoHK';
+      src: url('./assets/NotoHK-Bold.woff2') format('woff2');
+      font-weight: 700;
+      font-display: swap;
+    }
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #04070E;
+      color: #F8FAFC;
+      font-family: 'NotoHK', 'PingFang HK', sans-serif;
+      touch-action: none;
+    }
+    #stage {
+      position: relative;
+      width: 100%;
+      max-width: 480px;
+      height: 100dvh;
+      margin: 0 auto;
+      overflow: hidden;
+      background: #04070E;
+      box-shadow: 0 0 60px rgba(0, 0, 0, 0.9);
+    }
+    #viewCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    .topbar {
+      position: absolute;
+      top: max(12px, env(safe-area-inset-top));
+      left: 12px;
+      right: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 25;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: rgba(7, 11, 20, 0.8);
+      border: 1px solid rgba(245, 166, 35, 0.36);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      font-size: 13px;
+      font-weight: 700;
+      color: #F8FAFC;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .pill.calm { border-color: rgba(248, 250, 252, 0.36); color: #F1F5F9; }
+    .pill.btn { border-color: rgba(255, 255, 255, 0.2); }
+
+    .guide-chip {
+      position: absolute;
+      top: 56px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(8, 13, 24, 0.82);
+      border: 1px solid rgba(245, 166, 35, 0.38);
+      color: #FDE68A;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      z-index: 22;
+      transition: opacity 0.25s ease;
+    }
+    .guide-chip.calm { border-color: rgba(248, 250, 252, 0.36); color: #E2E8F0; }
+
+    .bottom-dock {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      z-index: 25;
+      pointer-events: none;
+    }
+    .memorial-line {
+      font-size: 16px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      color: #F8FAFC;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.92);
+      opacity: 0;
+      transition: opacity 0.6s ease;
+      text-align: center;
+    }
+    .memorial-line.show { opacity: 0.96; }
+
+    .action-btn {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-width: 215px;
+      height: 46px;
+      padding: 0 24px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(245, 166, 35, 0.72);
+      background: rgba(12, 18, 30, 0.86);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: #FDE68A;
+      font-family: inherit;
+      font-size: 14.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.58);
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.2s ease;
+    }
+    .action-btn:active { transform: scale(0.96); }
+    .action-btn.primary-gold {
+      background: linear-gradient(135deg, #FBBF24, #D97706);
+      color: #090D16;
+      border-color: #FEF3C7;
+    }
+    .action-btn.pearl {
+      background: rgba(248, 250, 252, 0.16);
+      border: 1.5px solid rgba(255, 255, 255, 0.72);
+      color: #FFFFFF;
+      box-shadow: 0 0 24px rgba(255, 255, 255, 0.2), 0 8px 24px rgba(0, 0, 0, 0.6);
+    }
+    .action-btn.hidden { opacity: 0; pointer-events: none; transform: translateY(8px); }
+    .memorial-done-row {
+      pointer-events: auto;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .memorial-done-row.show { display: flex; }
+    .calm-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: rgba(52, 211, 153, 0.18);
+      border: 1px solid rgba(52, 211, 153, 0.62);
+      color: #A7F3D0;
+      font-size: 12.5px;
+      font-weight: 700;
+      text-decoration: none;
+      backdrop-filter: blur(8px);
+    }
+    .calm-link.alt {
+      background: rgba(248, 250, 252, 0.14);
+      border-color: rgba(248, 250, 252, 0.36);
+      color: #F8FAFC;
+    }
+
+    .spot-grid {
+      pointer-events: auto;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      width: 100%;
+      max-width: 360px;
+    }
+    .spot-pill {
+      padding: 6px 6px;
+      border-radius: 999px;
+      background: rgba(8, 13, 24, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #CBD5E1;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .spot-pill.found { border-color: rgba(52, 211, 153, 0.68); color: #6EE7B7; }
+    .spot-pill.memorial { border-color: rgba(248, 250, 252, 0.45); color: #F8FAFC; }
+    .sub-hint {
+      font-size: 11.5px;
+      color: rgba(226, 232, 240, 0.78);
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="viewCanvas"></canvas>
+
+    <div class="topbar">
+      <button class="pill btn" id="backBtn" type="button">← 選單</button>
+      <div class="pill" id="modePill">海旁望遠鏡・<span id="foundText">0 / 6</span></div>
+      <button class="pill btn" id="muteBtn" type="button">音效：開</button>
+    </div>
+
+    <div class="guide-chip" id="guideChip">單指拖動鏡頭掃描維港，或點下方景點快速轉鏡</div>
+
+    <div class="bottom-dock">
+      <div class="memorial-line" id="memorialLine">願安息，香港人記得</div>
+      <button class="action-btn hidden" id="mainActionBtn" type="button">拉近進入關卡</button>
+      <div class="memorial-done-row" id="memorialDoneRow">
+        <a class="calm-link" href="./index.html">✓ 已完成悼念・返回主選單</a>
+        <a class="calm-link alt" href="./tel_a.html">前往望遠鏡 A →</a>
+      </div>
+      <div class="spot-grid" id="spotGrid">
+        <button class="spot-pill memorial" data-spot="north" type="button">北望・11·26</button>
+        <button class="spot-pill" data-spot="tel_a" type="button">A・W+ 連點</button>
+        <button class="spot-pill" data-spot="tel_b" type="button">B・摩天輪</button>
+        <button class="spot-pill" data-spot="tel_c" type="button">C・天台夜貓</button>
+        <button class="spot-pill" data-spot="tel_d" type="button">D・維港煙花</button>
+        <button class="spot-pill" data-spot="tel_e" type="button">E・收音機</button>
+      </div>
+      <div class="sub-hint" id="subHint">拖動畫面瞄準 6 大景點，拉近焦距即入關卡</div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { SoundEngine } from './sfx.js';
+    const sfx = new SoundEngine();
+
+    const stage = document.getElementById('stage');
+    const canvas = document.getElementById('viewCanvas');
+    const ctx = canvas.getContext('2d');
+    const backBtn = document.getElementById('backBtn');
+    const modePill = document.getElementById('modePill');
+    const muteBtn = document.getElementById('muteBtn');
+    const guideChip = document.getElementById('guideChip');
+    const memorialLine = document.getElementById('memorialLine');
+    const mainActionBtn = document.getElementById('mainActionBtn');
+    const memorialDoneRow = document.getElementById('memorialDoneRow');
+    const spotGrid = document.getElementById('spotGrid');
+    const subHint = document.getElementById('subHint');
+
+    const panoImg = new Image();
+    panoImg.src = './assets/bg_e1_harbour_pano.webp';
+    const memorialImg = new Image();
+    memorialImg.src = './assets/bg_e1_memorial_pavilion.webp';
+
+    // All 6 zoomable Victoria Harbour telescope destinations mapped onto bg_e1_harbour_pano.webp
+    const SPOTS = [
+      { id: 'north', u: 0.506, v: 0.318, label: '北望・11·26', cta: '拉近焦距悼念', radius: 0.088, isMemorial: true, storageKey: 'standby_done_e1' },
+      { id: 'tel_e', u: 0.245, v: 0.19, label: 'E・IGC 深夜收音機', cta: '拉近扭收音機 →', radius: 0.085, href: './tel_e.html', storageKey: 'standby_done_tel_e' },
+      { id: 'tel_a', u: 0.605, v: 0.57, label: 'A・W+ 幕牆連點', cta: '拉近點亮幕牆 →', radius: 0.088, href: './tel_a.html', storageKey: 'standby_done_tel_a' },
+      { id: 'tel_d', u: 0.44, v: 0.68, label: 'D・維港節奏煙花', cta: '拉近放維港煙花 →', radius: 0.088, href: './tel_d.html', storageKey: 'standby_done_tel_d' },
+      { id: 'tel_b', u: 0.77, v: 0.64, label: 'B・摩天輪音樂盒', cta: '拉近轉摩天輪 →', radius: 0.088, href: './tel_b.html', storageKey: 'standby_done_tel_b' },
+      { id: 'tel_c', u: 0.21, v: 0.54, label: 'C・天台夜貓追電筒', cta: '拉近搵天台港貓 →', radius: 0.088, href: './tel_c.html', storageKey: 'standby_done_tel_c' },
+    ];
+
+    function syncProgress() {
+      let done = 0;
+      SPOTS.forEach((s) => {
+        try { s.found = Boolean(localStorage.getItem(s.storageKey)); } catch (_) { s.found = false; }
+        if (s.found) done++;
+      });
+      const ft = document.getElementById('foundText');
+      if (ft) ft.textContent = `${done} / ${SPOTS.length}`;
+      spotGrid.querySelectorAll('.spot-pill').forEach((btn) => {
+        const sp = SPOTS.find((s) => s.id === btn.dataset.spot);
+        if (sp && sp.found) btn.classList.add('found');
+      });
+    }
+    syncProgress();
+    window.addEventListener('pageshow', syncProgress);
+
+    let mode = 'telescope';
+    let zoomTransition = 0;
+    let panU = 0.50;
+    let panV = 0.48;
+    let targetU = 0.50;
+    let targetV = 0.48;
+    let lockedSpot = null;
+    let lockProgress = 0;
+    let flowersLaidCount = 0;
+
+    // 168 gentle light motes in 11·26 memorial view
+    const lightMotes = Array.from({ length: 168 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: 0.9 + Math.random() * 1.9,
+      vy: 0.008 + Math.random() * 0.016,
+      drift: Math.random() * Math.PI * 2,
+      a: 0.22 + Math.random() * 0.62,
+    }));
+    const fallingFlowers = [];
+    const settledFlowers = [];
+
+    function enterMemorialMode() {
+      sfx.unlock();
+      mode = 'memorial';
+      syncProgress();
+      backBtn.textContent = '← 返回望遠鏡';
+      modePill.classList.add('calm');
+      let alreadyDone = false;
+      try { alreadyDone = Boolean(localStorage.getItem('standby_done_e1')); } catch (_) {}
+      modePill.textContent = alreadyDone ? '11·26｜已獻花悼念 ✓' : '11·26｜靜默悼念';
+      guideChip.style.opacity = '0';
+      spotGrid.style.display = 'none';
+      memorialLine.classList.add('show');
+      memorialDoneRow.classList.toggle('show', alreadyDone);
+      mainActionBtn.className = 'action-btn pearl';
+      mainActionBtn.textContent = alreadyDone ? '再獻上一朵白花' : '獻上一朵白花';
+      subHint.textContent = alreadyDone ? '已記錄靜默悼念・可繼續獻花或返回主選單' : '輕觸按鈕或花海，靜靜獻上白花';
+      sfx.playQuietFlowerNote(1);
+    }
+
+    function exitMemorialMode() {
+      mode = 'telescope';
+      backBtn.textContent = '← 選單';
+      modePill.classList.remove('calm');
+      const done = SPOTS.filter((s) => s.found).length;
+      modePill.innerHTML = `海旁望遠鏡・<span id="foundText">${done} / ${SPOTS.length}</span>`;
+      guideChip.style.opacity = '1';
+      spotGrid.style.display = 'grid';
+      memorialLine.classList.remove('show');
+      memorialDoneRow.classList.remove('show');
+      mainActionBtn.classList.add('hidden');
+      subHint.textContent = '拖動畫面瞄準 6 大景點，拉近焦距即入關卡';
+    }
+
+    function layWhiteFlower(normX, normY) {
+      sfx.unlock();
+      flowersLaidCount++;
+      sfx.playQuietFlowerNote(flowersLaidCount);
+      try { localStorage.setItem('standby_done_e1', '1'); } catch (_) {}
+      syncProgress();
+      modePill.textContent = '11·26｜已獻花悼念 ✓';
+      mainActionBtn.textContent = '再獻上一朵白花';
+      memorialDoneRow.classList.add('show');
+      const startX = normX !== undefined ? normX : 0.34 + Math.random() * 0.32;
+      const targetY = normY !== undefined ? Math.max(0.56, Math.min(0.84, normY)) : 0.62 + Math.random() * 0.18;
+      fallingFlowers.push({
+        x: startX,
+        y: Math.max(0.24, targetY - 0.30),
+        targetY,
+        rot: (Math.random() - 0.5) * 0.4,
+        scale: 0.88 + Math.random() * 0.28,
+        progress: 0,
+      });
+      subHint.textContent = flowersLaidCount === 1
+        ? '已獻上一朵白花並記錄悼念・願安息'
+        : `已靜靜獻上 ${flowersLaidCount} 朵白花並記錄悼念・願安息`;
+    }
+
+    // Support direct ?spot=north launch from Hub
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('spot') === 'north') {
+      panU = targetU = 0.506;
+      panV = targetV = 0.318;
+      enterMemorialMode();
+    }
+
+    backBtn.addEventListener('click', () => {
+      if (mode === 'memorial') exitMemorialMode();
+      else window.location.href = './index.html';
+    });
+
+    muteBtn.addEventListener('click', () => {
+      const m = sfx.toggleMute();
+      muteBtn.textContent = m ? '音效：關' : '音效：開';
+    });
+
+    mainActionBtn.addEventListener('click', () => {
+      if (mode === 'memorial') {
+        layWhiteFlower();
+        return;
+      }
+      if (!lockedSpot) return;
+      if (lockedSpot.isMemorial) {
+        enterMemorialMode();
+      } else if (lockedSpot.href) {
+        sfx.playShutter();
+        window.location.href = lockedSpot.href;
+      }
+    });
+
+    spotGrid.querySelectorAll('.spot-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        sfx.unlock();
+        const sp = SPOTS.find((s) => s.id === btn.dataset.spot);
+        if (sp) {
+          targetU = sp.u;
+          targetV = sp.v;
+        }
+      });
+    });
+
+    let dragging = false;
+    let lastPX = 0, lastPY = 0;
+    stage.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button, a')) return;
+      sfx.unlock();
+      if (mode === 'memorial') {
+        const rect = stage.getBoundingClientRect();
+        layWhiteFlower((e.clientX - rect.left) / rect.width, (e.clientY - rect.top) / rect.height);
+        return;
+      }
+      dragging = true;
+      lastPX = e.clientX;
+      lastPY = e.clientY;
+      stage.setPointerCapture(e.pointerId);
+    });
+    stage.addEventListener('pointermove', (e) => {
+      if (!dragging || mode !== 'telescope') return;
+      const dx = e.clientX - lastPX;
+      const dy = e.clientY - lastPY;
+      lastPX = e.clientX;
+      lastPY = e.clientY;
+      targetU = Math.max(0.12, Math.min(0.88, targetU - dx / (stage.clientWidth * 2.1)));
+      targetV = Math.max(0.14, Math.min(0.82, targetV - dy / (stage.clientHeight * 2.3)));
+    });
+    stage.addEventListener('pointerup', () => { dragging = false; });
+    stage.addEventListener('pointercancel', () => { dragging = false; });
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(stage.clientWidth * dpr);
+      canvas.height = Math.floor(stage.clientHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function drawWhiteFlower(x, y, radius, alpha, rot = 0, glow = 1) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = 'rgba(4, 10, 18, 0.34)';
+      ctx.beginPath();
+      ctx.ellipse(2, 4, radius * 1.08, radius * 0.92, 0, 0, Math.PI * 2);
+      ctx.fill();
+      const halo = ctx.createRadialGradient(0, 0, radius * 0.1, 0, 0, radius * 2.2);
+      halo.addColorStop(0, `rgba(255, 252, 238, ${0.34 * glow})`);
+      halo.addColorStop(1, 'rgba(255, 255, 248, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(0, 0, radius * 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      for (let i = 0; i < 16; i++) {
+        ctx.save();
+        ctx.rotate((i / 16) * Math.PI * 2);
+        ctx.fillStyle = i % 2 === 0 ? '#FFFDF9' : '#E2E8F0';
+        ctx.beginPath();
+        ctx.ellipse(radius * 0.62, 0, radius * 0.56, radius * 0.16, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      for (let i = 0; i < 12; i++) {
+        ctx.save();
+        ctx.rotate((i / 12) * Math.PI * 2 + 0.2);
+        ctx.fillStyle = '#FFFBEB';
+        ctx.beginPath();
+        ctx.ellipse(radius * 0.34, 0, radius * 0.36, radius * 0.12, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.fillStyle = '#FDE68A';
+      ctx.beginPath();
+      ctx.arc(0, 0, radius * 0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawBinocularMask(w, h) {
+      ctx.save();
+      ctx.fillStyle = '#04070E';
+      ctx.beginPath();
+      ctx.rect(0, 0, w, h);
+      const r = Math.min(w * 0.47, h * 0.29);
+      const cx = w * 0.5;
+      const cy = h * 0.455;
+      ctx.moveTo(cx + r * 1.05, cy);
+      ctx.ellipse(cx, cy, r * 1.05, r * 1.15, 0, 0, Math.PI * 2, true);
+      ctx.fill('evenodd');
+
+      const vig = ctx.createRadialGradient(cx, cy, r * 0.68, cx, cy, r * 1.16);
+      vig.addColorStop(0, 'rgba(4,7,14,0)');
+      vig.addColorStop(0.84, 'rgba(4,7,14,0.38)');
+      vig.addColorStop(1, 'rgba(4,7,14,0.96)');
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = 'rgba(245, 166, 35, 0.35)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, r * 1.03, r * 1.13, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(245, 166, 35, 0.38)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(cx - r * 0.9, cy); ctx.lineTo(cx - 32, cy);
+      ctx.moveTo(cx + 32, cy); ctx.lineTo(cx + r * 0.9, cy);
+      ctx.moveTo(cx, cy - r * 0.98); ctx.lineTo(cx, cy - 32);
+      ctx.moveTo(cx, cy + 32); ctx.lineTo(cx, cy + r * 0.98);
+      ctx.stroke();
+
+      const ringColor = lockedSpot?.isMemorial ? 'rgba(255, 255, 255, 0.9)' : 'rgba(245, 166, 35, 0.9)';
+      ctx.strokeStyle = 'rgba(245, 166, 35, 0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 30, 0, Math.PI * 2);
+      ctx.stroke();
+
+      if (lockProgress > 0.02) {
+        ctx.strokeStyle = ringColor;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 30, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * lockProgress);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawTelescopeScene(w, h, t) {
+      const zoomH = Math.max(h * 1.35, 1080);
+      const zoomW = zoomH * (1920 / 1080);
+      const cx = w * 0.5;
+      const cy = h * 0.455;
+      const imgX = cx - panU * zoomW;
+      const imgY = cy - panV * zoomH;
+
+      if (panoImg.complete && panoImg.naturalWidth) {
+        ctx.drawImage(panoImg, imgX, imgY, zoomW, zoomH);
+      }
+
+      ctx.save();
+      // Rising silent light motes over northern 11·26 ridge
+      const northX = imgX + 0.506 * zoomW;
+      const northY = imgY + 0.318 * zoomH;
+      for (let i = 0; i < 24; i++) {
+        const phase = (t * 0.25 + i * 0.37) % 1;
+        const mx = northX + Math.sin(i * 4.2 + t * 0.7) * 58;
+        const my = northY + 26 - phase * 115;
+        ctx.fillStyle = `rgba(255, 255, 255, ${(1 - phase) * 0.65})`;
+        ctx.beginPath();
+        ctx.arc(mx, my, 1.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Persistent visual reward: if player cleared W+ Light Canvas (tel_a), keep golden wave art glowing on W+ across the harbour!
+      const spA = SPOTS.find((s) => s.id === 'tel_a');
+      if (spA?.found) {
+        const wx = imgX + spA.u * zoomW;
+        const wy = imgY + spA.v * zoomH;
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        for (let k = -24; k <= 24; k += 4) {
+          const px = wx + k;
+          const py = wy + Math.sin(k * 0.16 + t * 2.5) * 6;
+          if (k === -24) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      }
+
+      // Draw all 6 interactive target beacons with crisp pills cleanly centered above the ring
+      SPOTS.forEach((sp) => {
+        const sx = imgX + sp.u * zoomW;
+        const sy = imgY + sp.v * zoomH;
+        const pulse = 0.65 + 0.35 * Math.sin(t * 2.6 + sp.u * 10);
+        ctx.strokeStyle = sp.isMemorial
+          ? `rgba(255, 255, 255, ${0.58 * pulse})`
+          : sp.found
+            ? `rgba(52, 211, 153, ${0.65 * pulse})`
+            : `rgba(245, 166, 35, ${0.68 * pulse})`;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 13 + pulse * 5, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.font = '700 11.5px NotoHK, PingFang HK, sans-serif';
+        const txt = sp.found ? `${sp.label} ✓` : sp.label;
+        const tw = ctx.measureText(txt).width + 16;
+        const lx = sx - tw * 0.5;
+        const ly = sy - 54;
+        ctx.fillStyle = 'rgba(7, 11, 20, 0.82)';
+        ctx.beginPath();
+        ctx.roundRect(lx, ly, tw, 23, 999);
+        ctx.fill();
+        ctx.strokeStyle = sp.isMemorial ? 'rgba(255,255,255,0.45)' : sp.found ? 'rgba(52,211,153,0.6)' : 'rgba(245,166,35,0.52)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = sp.isMemorial ? '#FFFFFF' : sp.found ? '#6EE7B7' : '#FDE68A';
+        ctx.fillText(txt, lx + 8, ly + 15.5);
+      });
+      ctx.restore();
+
+      drawBinocularMask(w, h);
+    }
+
+    function drawMemorialScene(w, h, t, dt) {
+      const imgAspect = 900 / 1600;
+      const viewAspect = w / h;
+      let dw = w, dh = h, ox = 0, oy = 0;
+      if (viewAspect > imgAspect) {
+        dw = w; dh = w / imgAspect; oy = (h - dh) * 0.5;
+      } else {
+        dh = h; dw = h * imgAspect; ox = (w - dw) * 0.5;
+      }
+      if (memorialImg.complete && memorialImg.naturalWidth) {
+        ctx.drawImage(memorialImg, ox, oy, dw, dh);
+      }
+      const grad = ctx.createLinearGradient(0, h * 0.62, 0, h);
+      grad.addColorStop(0, 'rgba(4, 7, 14, 0)');
+      grad.addColorStop(1, 'rgba(4, 7, 14, 0.78)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, h * 0.62, w, h * 0.38);
+
+      lightMotes.forEach((m) => {
+        m.y -= m.vy * dt;
+        if (m.y < -0.02) { m.y = 0.85 + Math.random() * 0.15; m.x = Math.random(); }
+        const mx = (m.x + Math.sin(t * 0.55 + m.drift) * 0.012) * w;
+        const my = m.y * h;
+        const twinkle = 0.6 + 0.4 * Math.sin(t * 1.7 + m.drift);
+        ctx.fillStyle = `rgba(255, 252, 240, ${m.a * twinkle})`;
+        ctx.beginPath();
+        ctx.arc(mx, my, m.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      settledFlowers.forEach((f) => drawWhiteFlower(f.x * w, f.y * h, 16 * f.scale, 0.96, f.rot, 0.85));
+      for (let i = fallingFlowers.length - 1; i >= 0; i--) {
+        const f = fallingFlowers[i];
+        f.progress = Math.min(1, f.progress + dt * 0.62);
+        const ease = 1 - Math.pow(1 - f.progress, 3);
+        const curY = (f.targetY - 0.30) + 0.30 * ease;
+        const swayX = f.x + Math.sin(f.progress * Math.PI * 2) * 0.022 * (1 - f.progress);
+        drawWhiteFlower(swayX * w, curY * h, 20 * f.scale, Math.min(1, f.progress * 3), f.rot + (1 - ease) * 0.5, 1.3);
+        if (f.progress >= 1) {
+          settledFlowers.push({ x: f.x, y: f.targetY, rot: f.rot, scale: f.scale });
+          fallingFlowers.splice(i, 1);
+        }
+      }
+    }
+
+    let lastT = performance.now();
+    function loop(now) {
+      requestAnimationFrame(loop);
+      const dt = Math.min(0.05, (now - lastT) / 1000);
+      lastT = now;
+      const t = now * 0.001;
+      const w = stage.clientWidth;
+      const h = stage.clientHeight;
+
+      panU += (targetU - panU) * Math.min(1, dt * 8);
+      panV += (targetV - panV) * Math.min(1, dt * 8);
+
+      const targetZoom = mode === 'memorial' ? 1 : 0;
+      zoomTransition += (targetZoom - zoomTransition) * Math.min(1, dt * 5.2);
+
+      if (mode === 'telescope') {
+        let best = null;
+        let bestDist = 999;
+        for (const sp of SPOTS) {
+          const d = Math.hypot(panU - sp.u, panV - sp.v);
+          if (d < sp.radius && d < bestDist) { best = sp; bestDist = d; }
+        }
+        if (best) {
+          if (lockedSpot !== best) { lockedSpot = best; lockProgress = 0; }
+          lockProgress = Math.min(1, lockProgress + dt * 2.2);
+          if (lockProgress >= 0.95) {
+            if (best.isMemorial) {
+              guideChip.classList.add('calm');
+              guideChip.textContent = '北望・11·26｜可拉近焦距靜默悼念';
+              mainActionBtn.className = 'action-btn pearl';
+              mainActionBtn.textContent = best.cta;
+            } else {
+              guideChip.classList.remove('calm');
+              guideChip.textContent = `已鎖定：${best.label}`;
+              mainActionBtn.className = 'action-btn primary-gold';
+              mainActionBtn.textContent = best.cta;
+            }
+          }
+        } else {
+          lockedSpot = null;
+          lockProgress = Math.max(0, lockProgress - dt * 3);
+          guideChip.classList.remove('calm');
+          guideChip.textContent = '單指拖動鏡頭掃描維港，或點下方景點快速轉鏡';
+          mainActionBtn.classList.add('hidden');
+        }
+      }
+
+      ctx.clearRect(0, 0, w, h);
+      if (zoomTransition < 0.99) drawTelescopeScene(w, h, t);
+      if (zoomTransition > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = zoomTransition;
+        drawMemorialScene(w, h, t, dt);
+        ctx.restore();
+      }
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
